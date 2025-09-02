@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- SEO de base -->
+    <title>Projet Arduino - LED et Boutons Poussoirs (Va-et-vient)</title>
+    <meta name="description" content="Présentation interactive du projet Arduino Uno R3 : LED contrôlée par deux boutons poussoirs (va-et-vient). Schéma de câblage, code Arduino, tests, anti-rebond et pistes d'amélioration. Par MODE 83, centre de formation numérique à Draguignan (Var) depuis 1990.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://exemple.com/projet-arduino-led-boutons-poussoirs">
+    <link rel="alternate" hreflang="fr" href="https://exemple.com/projet-arduino-led-boutons-poussoirs">
+    <link rel="alternate" hreflang="x-default" href="https://exemple.com/projet-arduino-led-boutons-poussoirs">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="MODE 83">
+    <meta property="og:title" content="Projet Arduino - LED et Boutons Poussoirs (Va-et-vient)">
+    <meta property="og:description" content="LED contrôlée par deux boutons poussoirs : schéma, code Arduino, tests et anti-rebond. Présentation MODE 83 (Draguignan, Var) — depuis 1990.">
+    <meta property="og:url" content="https://exemple.com/projet-arduino-led-boutons-poussoirs">
+    <meta property="og:image" content="https://exemple.com/assets/arduino-led-boutons-1200x630.jpg">
+    <meta property="og:image:alt" content="Montage Arduino Uno avec LED et deux boutons poussoirs sur breadboard">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Projet Arduino - LED et Boutons Poussoirs (Va-et-vient)">
+    <meta name="twitter:description" content="Schéma, code, tests et anti-rebond. Par MODE 83, centre de formation numérique à Draguignan (Var) depuis 1990.">
+    <meta name="twitter:image" content="https://exemple.com/assets/arduino-led-boutons-1200x630.jpg">
+
+    <!-- Favicons (adapter les chemins si besoin) -->
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16.png">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+
+    <!-- Données structurées JSON-LD (valide pour Lighthouse) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "Projet Arduino - LED et Boutons Poussoirs (Va-et-vient)",
+      "url": "https://exemple.com/projet-arduino-led-boutons-poussoirs",
+      "inLanguage": "fr-FR",
+      "description": "Présentation interactive : LED contrôlée par deux boutons poussoirs (va-et-vient) avec schéma, code Arduino, tests, anti-rebond et améliorations.",
+      "author": { "@type": "Person", "name": "Jean-Claude Lugo" },
+      "publisher": {
+        "@type": "EducationalOrganization",
+        "name": "MODE 83",
+        "url": "https://exemple.com",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Draguignan",
+          "addressRegion": "Var",
+          "addressCountry": "FR"
+        },
+        "foundingDate": "1990"
+      }
+    }
+    </script>
+    <title>Projet Arduino Uno R3 - Faire clignoter deux LED</title>
+    
+    <!-- jsPDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            overflow: hidden;
+        }
+
+        .presentation-container {
+            width: 100vw; height: 100vh; position: relative;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .slide {
+            width: 90%; max-width: 1200px; height: 80%;
+            background: rgba(255, 255, 255, 0.95); color: #333;
+            border-radius: 15px; padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            display: none; overflow-y: auto; position: relative;
+        }
+
+        .slide.active { display: block; animation: slideIn 0.6s ease-out; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .slide h1 {
+            color: #1e3c72; font-size: 2.5em; margin-bottom: 20px; text-align: center;
+            border-bottom: 3px solid #ff6b35; padding-bottom: 15px;
+        }
+
+        .slide h2 { color: #2a5298; font-size: 2em; margin-bottom: 25px; text-align: center; }
+        .slide h3 { color: #ff6b35; font-size: 1.5em; margin-bottom: 15px; }
+
+        .slide ul { list-style: none; padding: 0; }
+        .slide li {
+            background: linear-gradient(90deg, #f8f9fa, #e9ecef);
+            margin: 10px 0; padding: 15px 20px; border-left: 4px solid #ff6b35;
+            border-radius: 8px; font-size: 1.1em; transition: all 0.3s ease;
+        }
+        .slide li:hover { transform: translateX(10px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+
+        .controls {
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 20px; z-index: 1000;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b35, #f7931e); color: white; border: none;
+            padding: 12px 25px; border-radius: 25px; cursor: pointer; font-size: 1em; font-weight: bold;
+            transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
+        }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .slide-counter {
+            position: absolute; top: 20px; right: 30px;
+            background: rgba(30, 60, 114, 0.9); color: white;
+            padding: 8px 15px; border-radius: 20px; font-weight: bold;
+        }
+
+        .code-block {
+            background: #2d3748; color: #e2e8f0; padding: 20px; border-radius: 10px;
+            font-family: 'Courier New', monospace; margin: 15px 0; overflow-x: auto;
+        }
+
+        .highlight {
+            background: linear-gradient(120deg, #ff6b35, #f7931e);
+            color: white; padding: 2px 8px; border-radius: 4px; font-weight: bold;
+        }
+
+        .arduino-visual {
+            width: 100%; height: 200px;
+            background: linear-gradient(45deg, #00d2ff, #3a7bd5);
+            border-radius: 15px; display: flex; align-items: center; justify-content: center;
+            margin: 20px 0; color: white; font-size: 1.5em; font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .led-demo { display: flex; justify-content: center; align-items: center; gap: 50px; margin: 30px 0 10px 0; }
+        .led { width: 50px; height: 50px; border-radius: 50%; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.3); }
+
+        .led-red   { background: radial-gradient(circle, #ff4757, #c44569); animation: blinkRed 1s infinite alternate; }
+        .led-green { background: radial-gradient(circle, #2ed573, #1dd1a1); animation: blinkGreen 1s infinite alternate 0.5s; }
+
+        @keyframes blinkRed   { from { opacity: .3; box-shadow: 0 0 10px #ff4757; } to { opacity: 1; box-shadow: 0 0 30px #ff4757; } }
+        @keyframes blinkGreen { from { opacity: .3; box-shadow: 0 0 10px #2ed573; } to { opacity: 1; box-shadow: 0 0 30px #2ed573; } }
+
+        .subtitle { text-align: center; color: #666; font-style: italic; margin-bottom: 12px; }
+
+        .logo-section { text-align: center; margin: 20px 0; }
+        .mode83-logo {
+            background: linear-gradient(45deg, #667eea, #764ba2); color: white; padding: 15px 30px;
+            border-radius: 10px; font-size: 1.2em; font-weight: bold; display: inline-block; margin: 10px 0;
+        }
+
+        .download-section {
+            position: absolute; top: 20px; left: 30px;
+            background: rgba(255,255,255,0.9); padding: 15px; border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .download-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2); color: white; border: none;
+            padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: all .3s ease;
+        }
+        .download-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,.4); }
+
+        /* AJOUT : style date/heure spécifique slide 1 */
+        #dateFR{
+            text-align:center;
+            font-weight:700;
+            font-family: 'Courier New', Courier, monospace;
+            color:#1e3c72;
+            background: #f1f5ff;
+            border: 1px dashed #1e3c72;
+            display:inline-block;
+            padding: 6px 12px;
+            border-radius: 8px;
+            margin: 8px auto 6px auto;
+        }
+
+        /* (déjà présent) : style date/heure générique sous les LED */
+        .date-time-led{
+            text-align:center;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight:700;
+            font-size:1.05rem;
+            color:#333;
+            margin-top:6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+        <div class="download-section">
+            <button class="download-btn" onclick="downloadPDF()">📄 Télécharger en PDF</button>
+            <button class="download-btn" onclick="downloadPowerPointStructure()" style="margin-top: 10px;">📊 Télécharger pour PowerPoint</button>
+        </div>
+
+        <div class="slide-counter">
+            <span id="slideNumber">1</span> / <span id="totalSlides">12</span>
+        </div>
+
+        <!-- Slide 1: Page de garde -->
+        <div class="slide active">
+            <h1>Projet Arduino Uno R3 REMN 2025</h1>
+            <h2>Faire clignoter deux LED</h2>
+            <div class="subtitle">Présenté par Jean-Claude Lugo</div>
+
+            <!-- AJOUT : Date & heure FR visibles sur la slide 1 -->
+            <div id="dateFR" aria-live="polite"></div>
+
+            <div class="logo-section">
+                <div class="mode83-logo">MODE 83, centre de formation numérique de référence à Draguignan (Var) depuis 1990.</div>
+            </div>
+            <div class="arduino-visual">
+                🔧 Arduino Uno + 💡 LED Rouge + 💡 LED Verte
+            </div>
+            <div class="led-demo">
+                <div class="led led-red"></div>
+                <div class="led led-green"></div>
+            </div>
+            <!-- (conservé) : date/heure sous les LED si vous souhaitez aussi l’afficher ici -->
+            <!-- <div class="date-time-led" aria-live="polite"></div> -->
+        </div>
+
+        <!-- Slide 2: Pourquoi je suis devant vous -->
+        <div class="slide">
+            <h2>Pourquoi je suis devant vous</h2>
+            <ul>
+                <li><strong>Présentation :</strong> Jean-Claude Lugo</li>
+                <li><strong>Formation :</strong> Responsable d'Espace de Médiation Numérique</li>
+                <li><strong>Objectif :</strong> Montrer mes compétences techniques, pédagogiques et de médiation</li>
+                <li><strong>Projet choisi :</strong> Apprentissage de la logique séquentielle avec Arduino</li>
+            </ul>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 3: Présentation MODE 83 -->
+        <div class="slide">
+            <h2>Présentation de l'organisme MODE 83</h2>
+            <ul>
+                <li><span class="highlight">Créé en 1990</span>, spécialisé dans le numérique</li>
+                <li><strong>Formations :</strong> Développement web, réseaux, médiation numérique</li>
+                <li><strong>Mission :</strong> Former, accompagner et insérer dans les métiers d'avenir</li>
+                <li><strong>Expertise :</strong> Plus de 30 ans d'expérience dans la formation numérique</li>
+            </ul>
+            <div class="arduino-visual">🎓 Formation • 🤝 Accompagnement • 🚀 Insertion professionnelle</div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 4 -->
+        <div class="slide">
+            <h2>L'Arduino Uno R3</h2>
+            <ul>
+                <li><strong>Carte électronique open-source</strong></li>
+                <li><strong>Microcontrôleur :</strong> ATmega328P</li>
+                <li><strong>14 entrées/sorties numériques</strong>, 6 analogiques</li>
+                <li><strong>Points forts :</strong> Simplicité, accessibilité, pédagogie</li>
+            </ul>
+            <div class="arduino-visual">⚡ ATmega328P • 📊 20 E/S • 🔧 Open Source • 🎓 Pédagogique</div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 5 -->
+        <div class="slide">
+            <h2>Outil de simulation : Tinkercad</h2>
+            <ul>
+                <li><strong>Permet de simuler</strong> <a href="https://www.tinkercad.com/" target="_blank">circuits et codes</a></li>
+                <li><strong>Réduit les erreurs</strong> avant montage réel</li>
+                <li><strong>Idéal pour l'apprentissage</strong> et l'autonomie</li>
+                <li><strong>Interface intuitive</strong> pour débutants</li>
+            </ul>
+            <div class="arduino-visual">🖥️ Simulation • ✅ Validation • 📚 Apprentissage • 🎯 Autonomie</div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 6 -->
+        <div class="slide">
+            <h2>Le projet choisi</h2>
+            <h3>Objectif :</h3>
+            <ul>
+                <li><strong>LED 1</strong> clignote à rythme régulier</li>
+                <li><strong>LED 2</strong> clignote en alternance</li>
+            </ul>
+            <h3>Utilité :</h3>
+            <ul>
+                <li>Comprendre la gestion du temps (<code class="highlight">delay()</code>)</li>
+                <li><strong>Application :</strong> Apprentissage simple, visuel et ludique</li>
+            </ul>
+            <div class="led-demo">
+                <div class="led led-red"></div><span>vs</span><div class="led led-green"></div>
+            </div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 7 -->
+        <div class="slide">
+            <h2>Le code Arduino</h2>
+            <h3>Structure du code :</h3>
+            <ul>
+                <li><strong>Déclaration</strong> des broches</li>
+                <li><strong>Setup :</strong> Configurer les sorties</li>
+                <li><strong>Loop :</strong> Allumer/éteindre avec délais</li>
+            </ul>
+            <div class="code-block">
+void setup() {<br>
+&nbsp;&nbsp;pinMode(12, OUTPUT);  // LED rouge<br>
+&nbsp;&nbsp;pinMode(13, OUTPUT); // LED verte<br>
+}<br><br>
+void loop() {<br>
+&nbsp;&nbsp;digitalWrite(12, HIGH); digitalWrite(13, LOW);<br>
+&nbsp;&nbsp;delay(500);<br>
+&nbsp;&nbsp;digitalWrite(12, LOW); digitalWrite(13, HIGH);<br>
+&nbsp;&nbsp;delay(500);<br>
+}
+            </div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 8 -->
+        <div class="slide">
+            <h2>Réalisation pratique</h2>
+            <ul>
+                <li><strong>LED rouge</strong> → broche 12 via résistance</li>
+                <li><strong>LED verte</strong> → broche 13 via résistance</li>
+                <li><strong>Alimentation</strong> via port USB</li>
+                <li><strong>Montage identique</strong> à la simulation</li>
+            </ul>
+            <div class="arduino-visual">🔴 Broche 12 • 🟢 Broche 13 • ⚡ USB • 🔧 Breadboard</div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 9 -->
+        <div class="slide">
+            <h2>Difficultés rencontrées</h2>
+            <ul>
+                <li><strong>Synchronisation des LED</strong> (elles s'allumaient ensemble)</li>
+                <li><strong>Choix du délai</strong> (<code>delay()</code>) trop court ou trop long</li>
+                <li><strong>Oubli de résistances</strong> (risque d'endommagement)</li>
+                <li><strong>Debugging</strong> du code et des connexions</li>
+            </ul>
+            <div class="arduino-visual">⚠️ Synchronisation • ⏱️ Timing • 🛡️ Protection • 🔍 Debug</div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 10 -->
+        <div class="slide">
+            <h2>Solutions mises en place</h2>
+            <ul>
+                <li><strong>Ajustement du code</strong> → alternance correcte</li>
+                <li><strong>Choix du délai optimal</strong> (500 ms)</li>
+                <li><strong>Vérification systématique</strong> des résistances</li>
+                <li><strong>Tests itératifs</strong> et validation du comportement</li>
+            </ul>
+            <div class="arduino-visual">✅ Code optimisé • ⏱️ 500ms • 🛡️ Résistances • 🔬 Tests</div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 11 -->
+        <div class="slide">
+            <h2>Pistes d'amélioration</h2>
+            <ul>
+                <li>Utiliser <code class="highlight">millis()</code> à la place de <code>delay()</code></li>
+                <li>Créer un <strong>chenillard</strong> avec plusieurs LED</li>
+                <li>Ajouter un <strong>capteur de lumière</strong> pour automatiser</li>
+                <li><strong>Interface utilisateur</strong> avec boutons et écran</li>
+            </ul>
+            <div class="arduino-visual">⏰ millis() • 🌟 Chenillard • 💡 Capteurs • 🖥️ Interface</div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <!-- Slide 12 -->
+        <div class="slide">
+            <h2>Conclusion</h2>
+            <ul>
+                <li><strong>Projet simple</strong> mais riche pédagogiquement</li>
+            </ul>
+            <h3>J'ai démontré :</h3>
+            <ul>
+                <li><strong>Compétences techniques</strong> (code et câblage)</li>
+                <li><strong>Capacité pédagogique</strong> (explications claires)</li>
+                <li><strong>Capacité de médiation</strong> (projet attractif pour débutants)</li>
+            </ul>
+            <div class="arduino-visual">
+                🎯 Objectif : Valider le titre professionnel<br>
+                <strong>Responsable d'Espace de Médiation Numérique</strong>
+            </div>
+            <div class="led-demo">
+                <div class="led led-red"></div>
+                <div class="led led-green"></div>
+            </div>
+            <div class="date-time-led" aria-live="polite"></div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" id="prevBtn" onclick="changeSlide(-1)">⬅️ Précédent</button>
+            <button class="btn" id="nextBtn" onclick="changeSlide(1)">Suivant ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+
+        document.getElementById('totalSlides').textContent = totalSlides;
+
+        function showSlide(n) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (n + totalSlides) % totalSlides;
+            slides[currentSlide].classList.add('active');
+            document.getElementById('slideNumber').textContent = currentSlide + 1;
+            document.getElementById('prevBtn').disabled = currentSlide === 0;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+        }
+
+        function changeSlide(direction) { showSlide(currentSlide + direction); }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'ArrowLeft') changeSlide(-1);
+            if (event.key === 'ArrowRight') changeSlide(1);
+        });
+
+        // Initialize
+        showSlide(0);
+
+        // PDF Download functionality using jsPDF
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const pageWidth = doc.internal.pageSize.width;
+            const pageHeight = doc.internal.pageSize.height;
+            const margin = 20;
+            const contentWidth = pageWidth - 2 * margin;
+            const blueColor = [30, 60, 114];
+            const orangeColor = [255, 107, 53];
+
+            const slides_content = [
+                {
+                    title: "Projet Arduino Uno R3 – Faire clignoter deux LED",
+                    subtitle: "Présenté par Jean-Claude Lugo",
+                    content: ["MODE 83 – Spécialiste du numérique depuis 1990"],
+                    isTitle: true
+                },
+                { title: "Pourquoi je suis devant vous", content: [
+                        "• Présentation : Jean-Claude Lugo",
+                        "• Formation : Responsable d'Espace de Médiation Numérique",
+                        "• Objectif : montrer mes compétences techniques, pédagogiques et de médiation",
+                        "• Projet choisi : apprentissage de la logique séquentielle avec Arduino"
+                ]},
+                { title: "Présentation de l'organisme MODE 83", content: [
+                        "• Créé en 1990, spécialisé dans le numérique",
+                        "• Formations : développement web, réseaux, médiation numérique",
+                        "• Mission : former, accompagner et insérer dans les métiers d'avenir",
+                        "• Expertise : Plus de 30 ans d'expérience dans la formation numérique"
+                ]},
+                { title: "L'Arduino Uno R3", content: [
+                        "• Carte électronique open-source",
+                        "• Microcontrôleur ATmega328P",
+                        "• 14 entrées/sorties numériques, 6 analogiques",
+                        "• Points forts : simplicité, accessibilité, pédagogie"
+                ]},
+                { title: "Outil de simulation : Tinkercad", content: [
+                        "• Permet de simuler circuits et codes",
+                        "• Réduit les erreurs avant montage réel",
+                        "• Idéal pour l'apprentissage et l'autonomie",
+                        "• Interface intuitive pour débutants"
+                ]},
+                { title: "Le projet choisi", content: [
+                        "Objectif :",
+                        "• LED 1 clignote à rythme régulier",
+                        "• LED 2 clignote en alternance",
+                        "",
+                        "Utilité :",
+                        "• Comprendre la gestion du temps (delay())",
+                        "• Application : apprentissage simple, visuel et ludique"
+                ]},
+                { title: "Le code Arduino", content: [
+                        "Structure du code :",
+                        "• Déclaration des broches",
+                        "• Setup : configurer sorties",
+                        "• Loop : allumer/éteindre avec délais",
+                        "",
+                        "Code principal :",
+                        "void setup() {",
+                        "  pinMode(12, OUTPUT);  // LED rouge",
+                        "  pinMode(13, OUTPUT);  // LED verte",
+                        "}",
+                        "void loop() {",
+                        "  digitalWrite(12, LOW); digitalWrite(13, HIGH);",
+                        "  delay(500);",
+                        "}"
+                ]},
+                { title: "Réalisation pratique", content: [
+                        "• LED rouge → broche 12 via résistance",
+                        "• LED verte → broche 13 via résistance",
+                        "• Alimentation via port USB",
+                        "• Montage identique à la simulation"
+                ]},
+                { title: "Difficultés rencontrées", content: [
+                        "• Synchronisation des LED (elles s'allumaient ensemble)",
+                        "• Choix du délai (delay()) trop court ou trop long",
+                        "• Oubli de résistances (risque d'endommagement)",
+                        "• Debugging du code et des connexions"
+                ]},
+                { title: "Solutions mises en place", content: [
+                        "• Ajustement du code → alternance correcte",
+                        "• Choix du délai optimal (500 ms)",
+                        "• Vérification systématique des résistances",
+                        "• Tests itératifs et validation du comportement"
+                ]},
+                { title: "Pistes d'amélioration", content: [
+                        "• Utiliser millis() à la place de delay()",
+                        "• Créer un chenillard avec plusieurs LED",
+                        "• Ajouter un capteur de lumière pour automatiser",
+                        "• Interface utilisateur avec boutons et écran"
+                ]},
+                { title: "Conclusion", content: [
+                        "• Projet simple mais riche pédagogiquement",
+                        "",
+                        "J'ai démontré :",
+                        "• Compétences techniques (code et câblage)",
+                        "• Capacité pédagogique (explications claires)",
+                        "• Capacité de médiation (projet attractif pour débutants)",
+                        "",
+                        "Objectif : valider le titre professionnel",
+                        "Responsable d'Espace de Médiation Numérique"
+                ]}
+            ];
+
+            function addPageWithHeader(doc, pageNum, totalPages) {
+                if (pageNum > 1) { doc.addPage(); }
+                doc.setFillColor(blueColor[0], blueColor[1], blueColor[2]); doc.rect(0, 0, pageWidth, 15, 'F');
+                doc.setTextColor(255, 255, 255); doc.setFontSize(10); doc.setFont("helvetica", "bold");
+                doc.text("Projet Arduino - MODE 83", margin, 10);
+                doc.setFillColor(orangeColor[0], orangeColor[1], orangeColor[2]); doc.rect(0, pageHeight - 15, pageWidth, 15, 'F');
+                doc.setTextColor(255, 255, 255); doc.setFontSize(8);
+                doc.text(`Page ${pageNum}/${totalPages}`, pageWidth - margin - 20, pageHeight - 7);
+                doc.text("Jean-Claude Lugo - " + new Date().toLocaleDateString('fr-FR'), margin, pageHeight - 7);
+                return 25;
+            }
+
+            let currentY = addPageWithHeader(doc, 1, slides_content.length);
+            let pageNum = 1;
+
+            slides_content.forEach((slide) => {
+                if (currentY > pageHeight - 60) { pageNum++; currentY = addPageWithHeader(doc, pageNum, slides_content.length); }
+
+                if (slide.isTitle) {
+                    doc.setTextColor(blueColor[0], blueColor[1], blueColor[2]); doc.setFontSize(24); doc.setFont("helvetica", "bold");
+                    const titleLines = doc.splitTextToSize(slide.title, contentWidth);
+                    doc.text(titleLines, margin, currentY + 30); currentY += titleLines.length * 12 + 20;
+                    doc.setTextColor(orangeColor[0], orangeColor[1], orangeColor[2]); doc.setFontSize(16); doc.setFont("helvetica", "normal");
+                    doc.text(slide.subtitle, margin, currentY); currentY += 25;
+                    doc.setFillColor(102, 126, 234); doc.roundedRect(margin, currentY, contentWidth, 20, 3, 3, 'F');
+                    doc.setTextColor(255,255,255); doc.setFontSize(12); doc.setFont("helvetica", "bold");
+                    doc.text(slide.content[0], margin + 10, currentY + 13); currentY += 35;
+                } else {
+                    doc.setTextColor(blueColor[0], blueColor[1], blueColor[2]); doc.setFontSize(18); doc.setFont("helvetica", "bold");
+                    const titleLines = doc.splitTextToSize(slide.title, contentWidth);
+                    doc.text(titleLines, margin, currentY); currentY += titleLines.length * 10 + 15;
+
+                    doc.setTextColor(0,0,0); doc.setFontSize(12); doc.setFont("helvetica", "normal");
+                    slide.content.forEach((line) => {
+                        if (currentY > pageHeight - 40) { pageNum++; currentY = addPageWithHeader(doc, pageNum, slides_content.length); }
+                        if (line === "") { currentY += 6; }
+                        else if (line.startsWith("void ") || line.includes("pinMode") || line.includes("digitalWrite") || line.includes("delay")) {
+                            doc.setFont("courier", "normal"); doc.setFontSize(10); doc.setTextColor(80,80,80);
+                            doc.text(line, margin + 10, currentY);
+                            doc.setFont("helvetica", "normal"); doc.setFontSize(12); doc.setTextColor(0,0,0);
+                            currentY += 8;
+                        } else if (line.includes(":") && !line.startsWith("•")) {
+                            doc.setFont("helvetica", "bold"); doc.setTextColor(orangeColor[0], orangeColor[1], orangeColor[2]);
+                            doc.text(line, margin, currentY);
+                            doc.setFont("helvetica", "normal"); doc.setTextColor(0,0,0);
+                            currentY += 12;
+                        } else {
+                            const textLines = doc.splitTextToSize(line, contentWidth - 10);
+                            doc.text(textLines, margin, currentY);
+                            currentY += textLines.length * 8 + 4;
+                        }
+                    });
+                }
+                currentY += 20;
+            });
+
+            pageNum++; currentY = addPageWithHeader(doc, pageNum, slides_content.length + 1);
+            doc.setTextColor(blueColor[0], blueColor[1], blueColor[2]); doc.setFontSize(16); doc.setFont("helvetica", "bold");
+            doc.text("Informations complémentaires", margin, currentY); currentY += 20;
+            doc.setTextColor(0,0,0); doc.setFontSize(11); doc.setFont("helvetica", "normal");
+
+            const additionalInfo = [
+                "Ce document a été généré automatiquement depuis la présentation interactive.",
+                "",
+                "Ressources utiles :",
+                "• Site officiel Arduino : https://www.arduino.cc/",
+                "• Tinkercad pour simulation : https://www.tinkercad.com/",
+                "• Documentation ATmega328P : https://ww1.microchip.com/",
+                "",
+                "Contact :",
+                "Jean-Claude Lugo",
+                "MODE 83 - Centre de formation numérique",
+                "Draguignan, Var (83)",
+                "",
+                "Document généré le : " + new Date().toLocaleString('fr-FR'),
+                "",
+                "© 2025 MODE 83 - Tous droits réservés"
+            ];
+
+            additionalInfo.forEach((line) => {
+                if (line === "") { currentY += 6; }
+                else if (line.startsWith("•") || line.includes("https://")) {
+                    doc.setTextColor(orangeColor[0], orangeColor[1], orangeColor[2]);
+                    doc.text(line, margin + 10, currentY);
+                    doc.setTextColor(0,0,0); currentY += 10;
+                } else if (line.includes(":") && !line.includes("https")) {
+                    doc.setFont("helvetica", "bold"); doc.text(line, margin, currentY);
+                    doc.setFont("helvetica", "normal"); currentY += 12;
+                } else { doc.text(line, margin, currentY); currentY += 10; }
+            });
+
+            const fileName = `Arduino_LED_Presentation_${new Date().toISOString().split('T')[0]}.pdf`;
+            doc.save(fileName);
+            // Message de confirmation
+            alert(`📄 Présentation PDF générée avec succès !\n\nFichier téléchargé : ${fileName}\n\nLe PDF contient :\n✓ ${slides_content.length} diapositives formatées\n✓ En-têtes et pieds de page\n✓ Code Arduino formaté\n✓ Informations complémentaires`);
+        }
+
+        // Solution 100% fiable : Génération d'un fichier texte structuré pour PowerPoint
+        function downloadPowerPointStructure() {
+            const slidesContent = [
+                {
+                    title: "Projet Arduino Uno R3 REMN 2025",
+                    subtitle: "Faire clignoter deux LED",
+                    content: [
+                        "Présenté par Jean-Claude Lugo",
+                        "",
+                        "MODE 83",
+                        "Centre de formation numérique de référence",
+                        "Draguignan (Var) - depuis 1990"
+                    ]
+                },
+                { title: "Pourquoi je suis devant vous", content: [
+                    "• Présentation : Jean-Claude Lugo",
+                    "• Formation : Responsable d'Espace de Médiation Numérique",
+                    "• Objectif : Montrer mes compétences techniques, pédagogiques et de médiation",
+                    "• Projet choisi : Apprentissage de la logique séquentielle avec Arduino"
+                ]},
+                { title: "Présentation de l'organisme MODE 83", content: [
+                    "• Créé en 1990, spécialisé dans le numérique",
+                    "• Formations : Développement web, réseaux, médiation numérique",
+                    "• Mission : Former, accompagner et insérer dans les métiers d'avenir",
+                    "• Expertise : Plus de 30 ans d'expérience dans la formation numérique"
+                ]},
+                { title: "L'Arduino Uno R3", content: [
+                    "• Carte électronique open-source",
+                    "• Microcontrôleur : ATmega328P",
+                    "• 14 entrées/sorties numériques, 6 analogiques",
+                    "• Points forts : Simplicité, accessibilité, pédagogie"
+                ]},
+                { title: "Outil de simulation : Tinkercad", content: [
+                    "• Permet de simuler circuits et codes",
+                    "• Réduit les erreurs avant montage réel",
+                    "• Idéal pour l'apprentissage et l'autonomie",
+                    "• Interface intuitive pour débutants",
+                    "• Lien : https://www.tinkercad.com/"
+                ]},
+                { title: "Le projet choisi", content: [
+                    "OBJECTIF :",
+                    "• LED 1 clignote à rythme régulier",
+                    "• LED 2 clignote en alternance",
+                    "",
+                    "UTILITÉ :",
+                    "• Comprendre la gestion du temps (delay())",
+                    "• Application : Apprentissage simple, visuel et ludique"
+                ]},
+                { title: "Le code Arduino", content: [
+                    "STRUCTURE DU CODE :",
+                    "• Déclaration des broches",
+                    "• Setup : Configurer les sorties",
+                    "• Loop : Allumer/éteindre avec délais",
+                    "",
+                    "CODE PRINCIPAL :",
+                    "",
+                    "void setup() {",
+                    "  pinMode(12, OUTPUT);  // LED rouge",
+                    "  pinMode(13, OUTPUT); // LED verte",
+                    "}",
+                    "",
+                    "void loop() {",
+                    "  digitalWrite(12, HIGH); digitalWrite(13, LOW);",
+                    "  delay(500);",
+                    "  digitalWrite(12, LOW); digitalWrite(13, HIGH);",
+                    "  delay(500);",
+                    "}"
+                ]},
+                { title: "Réalisation pratique", content: [
+                    "• LED rouge → broche 12 via résistance",
+                    "• LED verte → broche 13 via résistance",
+                    "• Alimentation via port USB",
+                    "• Montage identique à la simulation"
+                ]},
+                { title: "Difficultés rencontrées", content: [
+                    "• Synchronisation des LED (elles s'allumaient ensemble)",
+                    "• Choix du délai (delay()) trop court ou trop long",
+                    "• Oubli de résistances (risque d'endommagement)",
+                    "• Debugging du code et des connexions"
+                ]},
+                { title: "Solutions mises en place", content: [
+                    "• Ajustement du code → alternance correcte",
+                    "• Choix du délai optimal (500 ms)",
+                    "• Vérification systématique des résistances",
+                    "• Tests itératifs et validation du comportement"
+                ]},
+                { title: "Pistes d'amélioration", content: [
+                    "• Utiliser millis() à la place de delay()",
+                    "• Créer un chenillard avec plusieurs LED",
+                    "• Ajouter un capteur de lumière pour automatiser",
+                    "• Interface utilisateur avec boutons et écran"
+                ]},
+                { title: "Conclusion", content: [
+                    "• Projet simple mais riche pédagogiquement",
+                    "",
+                    "J'AI DÉMONTRÉ :",
+                    "• Compétences techniques (code et câblage)",
+                    "• Capacité pédagogique (explications claires)",
+                    "• Capacité de médiation (projet attractif pour débutants)",
+                    "",
+                    "🎯 OBJECTIF :",
+                    "Valider le titre professionnel",
+                    "Responsable d'Espace de Médiation Numérique"
+                ]}
+            ];
+
+            let content = "PRÉSENTATION POWERPOINT - PROJET ARDUINO UNO R3\n";
+            content += "=====================================================\n";
+            content += "Générée le : " + new Date().toLocaleString('fr-FR') + "\n";
+            content += "Auteur : Jean-Claude Lugo - MODE 83\n\n";
+
+            slidesContent.forEach((slide, index) => {
+                content += `\n${'='.repeat(60)}\n`;
+                content += `DIAPOSITIVE ${index + 1} : ${slide.title.toUpperCase()}\n`;
+                content += `${'='.repeat(60)}\n\n`;
+                if (slide.subtitle) { content += `${slide.subtitle}\n\n`; }
+                slide.content.forEach(line => { content += (line === "" ? "\n" : line + "\n"); });
+                content += "\n";
+            });
+
+            content += `\n${'='.repeat(60)}\nINSTRUCTIONS D'UTILISATION\n${'='.repeat(60)}\n\n`;
+            content += "🎯 MÉTHODES D'IMPORT DANS POWERPOINT :\n\n";
+            content += "MÉTHODE 1 - Import direct :\n";
+            content += "1. Ouvrir PowerPoint\n2. Fichier → Nouveau → Présentation vierge\n3. Copier-coller le contenu de chaque diapositive\n4. Appliquer le design MODE 83 (bleu #1E3C72 / orange #FF6B35)\n\n";
+            content += "MÉTHODE 2 - Structure automatique :\n";
+            content += "1. Ouvrir ce fichier\n2. Copier le titre et le contenu de chaque diapo\n3. Créer une diapo correspondante\n4. Mettre en forme\n\n";
+            content += "🎨 CONSEILS : police Segoe UI/Arial, titres 28-32 pt, contenu 16-18 pt, logo MODE 83.\n\n";
+            content += `📊 RÉSUMÉ : • ${slidesContent.length} diapositives structurées • Code Arduino • Prêt à présenter\n\n`;
+            content += "© 2025 MODE 83 - Jean-Claude Lugo\n";
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Arduino_PowerPoint_Structure_${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            // Message de confirmation avec instructions détaillées
+            alert(`📊 Structure PowerPoint téléchargée avec succès !\n\n📁 Fichier : Arduino_PowerPoint_Structure_${new Date().toISOString().split('T')[0]}.txt\n\n🎯 UTILISATION SIMPLE :\n\n1️⃣ Ouvrir PowerPoint\n2️⃣ Créer une nouvelle présentation\n3️⃣ Ouvrir le fichier téléchargé\n4️⃣ Copier-coller chaque section dans PowerPoint\n5️⃣ Appliquer le thème de votre choix\n\n✨ RÉSULTAT :\n• ${slidesContent.length} diapositives professionnelles\n• Contenu structuré et formaté\n• Code Arduino prêt à présenter\n• Thème MODE 83 recommandé\n\n🎨 Cette méthode fonctionne à 100% avec toutes les versions de PowerPoint !`);
+        }
+
+        /* AJOUT : Date/heure FR sur la slide 1 (Europe/Paris, style long) */
+        function updateDateFR(){
+            const el = document.getElementById('dateFR');
+            if(!el) return;
+            const now = new Date();
+            // Format long FR + fuseau Europe/Paris pour éviter les décalages
+            const text = now.toLocaleString('fr-FR', {
+                dateStyle: 'full',
+                timeStyle: 'medium',
+                timeZone: 'Europe/Paris'
+            });
+            el.textContent = text.charAt(0).toUpperCase() + text.slice(1); // Majuscule initiale
+        }
+        updateDateFR();
+        setInterval(updateDateFR, 1000);
+        /* FIN AJOUT */
+
+        /* (conservé) : Date/heure sous chaque bloc LED (toutes slides) */
+        function updateDateHeureUnderLEDs(){
+            const now = new Date();
+            const fmt = new Intl.DateTimeFormat('fr-FR',{
+                weekday:'long', year:'numeric', month:'long', day:'numeric',
+                hour:'2-digit', minute:'2-digit', second:'2-digit',
+                timeZone: 'Europe/Paris'
+            });
+            document.querySelectorAll('.date-time-led').forEach(el=>{
+                el.textContent = fmt.format(now);
+            });
+        }
+        updateDateHeureUnderLEDs();
+        setInterval(updateDateHeureUnderLEDs, 1000);
+        /* FIN conservé */
+    </script>
+</body>
+</html>
